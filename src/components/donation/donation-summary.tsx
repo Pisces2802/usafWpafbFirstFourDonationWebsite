@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
 import type { Frequency, FundId } from "@/config/donation";
+import { Link } from "@/i18n/navigation";
 import type { CheckoutStatus } from "@/hooks/use-donate-form";
 import { useFormatMoney } from "@/hooks/use-format-money";
 import { cn } from "@/lib/utils";
@@ -106,9 +107,18 @@ export const DonationSummary = ({
           {t("paymentNote")}
         </li>
         {frequency === "monthly" && (
-          <li className="inline-flex items-center gap-2">
-            <RefreshCcw aria-hidden="true" className="size-4 shrink-0" />
-            {tGive("cancelAnytime")}
+          <li className="flex items-start gap-2">
+            <RefreshCcw aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            <span>
+              {t.rich("monthlyTerms", {
+                total: money(totals.totalCents),
+                link: (chunks) => (
+                  <Link href="/manage-giving" className="underline underline-offset-2">
+                    {chunks}
+                  </Link>
+                ),
+              })}
+            </span>
           </li>
         )}
         {isTaxDeductible && (

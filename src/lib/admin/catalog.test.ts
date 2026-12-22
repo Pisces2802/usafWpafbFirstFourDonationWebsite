@@ -17,6 +17,7 @@ import {
   saveFundOrder,
   setFundActive,
   updateCampaign,
+  withdrawCampaignDeletion,
 } from "@/lib/admin/catalog-queries";
 import { campaignSchema } from "@/lib/admin/catalog-schema";
 import { resolveActiveFunds } from "@/lib/fund-settings";
@@ -126,13 +127,13 @@ describe("campaigns", () => {
       ok: true,
       asked: "new",
     });
-    expect(await deleteCampaign(db, row!.id)).toEqual({ ok: false, error: "hasGifts" });
+    expect(await deleteCampaign(db, row!.id, maker)).toEqual({ ok: false, error: "hasGifts" });
   });
 
-  it("deletes a campaign with no gifts", async () => {
+  it("deletes a campaign with no gifts that isn't approved yet", async () => {
     await create(campaign("draft"));
     const [row] = await db.select().from(schema.campaigns);
-    expect(await deleteCampaign(db, row!.id)).toEqual({ ok: true });
+    expect(await deleteCampaign(db, row!.id, maker)).toEqual({ ok: true, asked: "deleted" });
     expect(await listCampaigns(db)).toHaveLength(0);
   });
 
@@ -306,6 +307,80 @@ describe("campaigns", () => {
       ).rejects.toThrow();
       await set({ goalCents: 1, changeReviewedById: checker, changeReviewedAt: new Date() });
       expect((await only()).goalCents).toBe(1);
+    });
+
+    it("asks before deleting an approved campaign, and only someone else can approve it", async () => {
+      const id = await approved();
+      await update(id, campaign("giving-day", { goalCents: 1 }));
+      expect(await deleteCampaign(db, id, maker)).toEqual({ ok: true, asked: "deletion" });
+      expect(await only()).toMatchObject({
+        changeKind: "delete",
+        proposedChange: null,
+        changeRequestedById: maker,
+      });
+      const [listed] = await listCampaigns(db);
+      expect(listed?.deletionRequested).toBe(true);
+
+      expect(await review(id, maker)).toEqual({ ok: false, error: "ownCampaign" });
+      expect(await review(id, checker)).toEqual({ ok: true });
+      expect(await db.select().from(schema.campaigns)).toHaveLength(0);
+    });
+
+    it("turns a deletion down and keeps the campaign", async () => {
+      const id = await approved();
+      await deleteCampaign(db, id, maker);
+      expect(await review(id, checker, false, "Still running")).toEqual({ ok: true });
+      expect(await only()).toMatchObject({
+        changeKind: "delete",
+        changeReviewNote: "Still running",
+      });
+      const [listed] = await listCampaigns(db);
+      expect(listed?.deletionRequested).toBe(false);
+      expect(await review(id, checker)).toEqual({ ok: false, error: "notPending" });
+    });
+
+    it("withdraws a deletion, or replaces it with a change", async () => {
+      const id = await approved();
+      await deleteCampaign(db, id, maker);
+      expect(await withdrawCampaignDeletion(db, id)).toEqual({ ok: true });
+      expect((await only()).changeKind).toBeNull();
+      expect(await withdrawCampaignDeletion(db, id)).toEqual({ ok: false, error: "notPending" });
+
+      await deleteCampaign(db, id, maker);
+      await update(id, campaign("giving-day", { goalCents: 3 }));
+      expect(await only()).toMatchObject({ changeKind: "edit", proposedChange: { goalCents: 3 } });
+      expect(await review(id, checker)).toEqual({ ok: true });
+      expect((await only()).goalCents).toBe(3);
+    });
+
+    it("refuses a deletion review of a request the reviewer didn't see", async () => {
+      const id = await approved();
+      await deleteCampaign(db, id, maker);
+      const seen = (await only()).changeRequestedAt;
+      await tick();
+      await deleteCampaign(db, id, maker);
+      expect(await review(id, checker, true, null, seen)).toEqual({
+        ok: false,
+        error: "reviewOutdated",
+      });
+      expect(await db.select().from(schema.campaigns)).toHaveLength(1);
+    });
+
+    it("refuses to delete an approved campaign at the database without someone else's approval", async () => {
+      const id = await approved();
+      const remove = () => db.delete(schema.campaigns).where(eq(schema.campaigns.id, id));
+      await expect(remove()).rejects.toThrow();
+
+      await deleteCampaign(db, id, maker);
+      await expect(remove()).rejects.toThrow();
+      // Turned down is not approved.
+      await review(id, checker, false);
+      await expect(remove()).rejects.toThrow();
+
+      await deleteCampaign(db, id, maker);
+      const self = { changeReviewedById: maker, changeReviewedAt: new Date() };
+      await db.update(schema.campaigns).set(self).where(eq(schema.campaigns.id, id));
+      await expect(remove()).rejects.toThrow();
     });
 
     it("refuses a self-approval at the database too", async () => {

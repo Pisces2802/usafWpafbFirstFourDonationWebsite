@@ -15,9 +15,11 @@ import {
   reviewCampaign,
   saveFundOrder,
   setFundActive,
+  type CampaignDeletion,
   type CampaignRecord,
   type CampaignSave,
   updateCampaign as saveCampaign,
+  withdrawCampaignDeletion as withdrawDeletion,
 } from "@/lib/admin/catalog-queries";
 import {
   campaignSchema,
@@ -174,7 +176,14 @@ const review = async (
     if (!result.ok) return result;
 
     const reason: AuditDetails = note ? { reason: note } : {};
-    if (result.kind === "new") {
+    if (result.kind === "delete") {
+      await recordAudit(db, {
+        actor,
+        action: approve ? "campaign.deletion_approved" : "campaign.deletion_rejected",
+        target: result.slug,
+        details: note ? reason : undefined,
+      });
+    } else if (result.kind === "new") {
       await recordAudit(db, {
         actor,
         action: approve ? "campaign.approved" : "campaign.rejected",
@@ -193,14 +202,36 @@ const review = async (
   });
 };
 
-export const deleteCampaign = async (id: unknown): Promise<CatalogResult> => {
+/**
+ * Deletes a campaign that isn't approved yet, or asks for someone else to approve deleting an
+ * approved one; `asked` says which happened.
+ */
+export const deleteCampaign = async (id: unknown): Promise<CampaignDeletion> => {
   const parsedId = idSchema.safeParse(id);
   if (!parsedId.success) return { ok: false, error: "invalid" };
   return catalogChange("campaigns:delete", CAMPAIGN_PROGRESS_TAG, async (db, actor) => {
     const before = await findCampaign(db, parsedId.data);
-    const result = await removeCampaign(db, parsedId.data);
+    const result = await removeCampaign(db, parsedId.data, actor.id);
     if (result.ok && before) {
-      await recordAudit(db, { actor, action: "campaign.deleted", target: before.slug });
+      await recordAudit(db, {
+        actor,
+        action: result.asked === "deletion" ? "campaign.deletion_requested" : "campaign.deleted",
+        target: before.slug,
+      });
+    }
+    return result;
+  });
+};
+
+/** Takes back a waiting request to delete a campaign. */
+export const withdrawCampaignDeletion = async (id: unknown): Promise<CatalogResult> => {
+  const parsedId = idSchema.safeParse(id);
+  if (!parsedId.success) return { ok: false, error: "invalid" };
+  return catalogChange("campaigns:delete", CAMPAIGN_PROGRESS_TAG, async (db, actor) => {
+    const before = await findCampaign(db, parsedId.data);
+    const result = await withdrawDeletion(db, parsedId.data);
+    if (result.ok && before) {
+      await recordAudit(db, { actor, action: "campaign.deletion_withdrawn", target: before.slug });
     }
     return result;
   });

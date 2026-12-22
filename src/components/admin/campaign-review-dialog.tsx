@@ -51,7 +51,10 @@ export const CampaignReviewDialog = ({
   const t = useTranslations("Admin.campaigns");
   const format = useFormatter();
   const [note, setNote] = useState("");
-  const change = campaign?.approval === "approved" ? campaign.proposedChange : null;
+  const deletion = campaign?.approval === "approved" && campaign.deletionRequested;
+  const change = campaign?.approval === "approved" && !deletion ? campaign.proposedChange : null;
+  /** What's waiting is a request on an approved campaign, not the campaign itself. */
+  const onApproved = Boolean(change) || deletion;
   const name = campaignName(campaign?.slug ?? "");
 
   const day = (value: Date | string) =>
@@ -77,8 +80,8 @@ export const CampaignReviewDialog = ({
 
   const live = campaign ? fields(campaign) : null;
   const proposed = change ? fields(change) : null;
-  const askedBy = (change ? campaign?.changeRequestedByName : campaign?.requestedByName) ?? "?";
-  const seenAt = (change ? campaign?.changeRequestedAt : campaign?.requestedAt) ?? null;
+  const askedBy = (onApproved ? campaign?.changeRequestedByName : campaign?.requestedByName) ?? "?";
+  const seenAt = (onApproved ? campaign?.changeRequestedAt : campaign?.requestedAt) ?? null;
 
   const close = () => {
     setNote("");
@@ -89,13 +92,17 @@ export const CampaignReviewDialog = ({
     const reason = note.trim();
     const seen = seenAt ? new Date(seenAt).toISOString() : null;
     setNote("");
-    const key = change
+    const key = deletion
       ? approve
-        ? "notices.changeApproved"
-        : "notices.changeRejected"
-      : approve
-        ? "notices.approved"
-        : "notices.rejected";
+        ? "notices.deletionApproved"
+        : "notices.deletionRejected"
+      : change
+        ? approve
+          ? "notices.changeApproved"
+          : "notices.changeRejected"
+        : approve
+          ? "notices.approved"
+          : "notices.rejected";
     onReview(
       campaign,
       () =>
@@ -115,10 +122,23 @@ export const CampaignReviewDialog = ({
       <DialogContent closeLabel={t("form.close")} className="gap-5 p-5 sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="text-xl font-semibold">
-            {t(change ? "reviewDialog.changeTitle" : "reviewDialog.title", { name })}
+            {t(
+              deletion
+                ? "reviewDialog.deletionTitle"
+                : change
+                  ? "reviewDialog.changeTitle"
+                  : "reviewDialog.title",
+              { name },
+            )}
           </DialogTitle>
           <DialogDescription>
-            {t(change ? "reviewDialog.changeBody" : "reviewDialog.body")}
+            {t(
+              deletion
+                ? "reviewDialog.deletionBody"
+                : change
+                  ? "reviewDialog.changeBody"
+                  : "reviewDialog.body",
+            )}
           </DialogDescription>
         </DialogHeader>
         {campaign && change ? (
@@ -202,11 +222,21 @@ export const CampaignReviewDialog = ({
           <DialogClose render={<Button type="button" variant="outline" size="touch" />}>
             {t("form.cancel")}
           </DialogClose>
-          <Button type="button" size="touch" variant="destructive" onClick={() => decide(false)}>
+          <Button
+            type="button"
+            size="touch"
+            variant={deletion ? "outline" : "destructive"}
+            onClick={() => decide(false)}
+          >
             {t("reviewDialog.reject")}
           </Button>
-          <Button type="button" size="touch" onClick={() => decide(true)}>
-            {t("reviewDialog.approve")}
+          <Button
+            type="button"
+            size="touch"
+            variant={deletion ? "destructive" : "default"}
+            onClick={() => decide(true)}
+          >
+            {t(deletion ? "reviewDialog.approveDeletion" : "reviewDialog.approve")}
           </Button>
         </DialogFooter>
       </DialogContent>

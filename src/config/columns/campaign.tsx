@@ -1,5 +1,5 @@
 import { createColumnHelper } from "@tanstack/react-table";
-import { ClipboardCheck, Copy, Pencil, Trash2 } from "lucide-react";
+import { ClipboardCheck, Copy, Pencil, Trash2, Undo2 } from "lucide-react";
 
 import type { DataTableFeatures } from "@/components/admin/data-table";
 import type { ColumnTools } from "@/hooks/use-column-tools";
@@ -20,6 +20,7 @@ type CampaignColumnOptions = {
   onReview: (campaign: AdminCampaignRow) => void;
   onEdit: (campaign: AdminCampaignRow) => void;
   onDelete: (campaign: AdminCampaignRow) => void;
+  onKeep: (campaign: AdminCampaignRow) => void;
 };
 
 /** Campaigns: name and link, status, progress towards the goal, donors, gifts and dates. */
@@ -33,6 +34,7 @@ export function createCampaignColumns(
     onReview,
     onEdit,
     onDelete,
+    onKeep,
   }: CampaignColumnOptions,
 ) {
   const date = (value: Date) =>
@@ -46,10 +48,16 @@ export function createCampaignColumns(
   const awaitsMyReview = (campaign: AdminCampaignRow) =>
     campaign.approval === "pending"
       ? !isMine(campaign)
-      : campaign.proposedChange !== null && campaign.changeRequestedById !== currentUserId;
+      : (campaign.proposedChange !== null || campaign.deletionRequested) &&
+        campaign.changeRequestedById !== currentUserId;
   /** The line under the status about a change to an approved campaign, if any. */
   const changeDetail = (campaign: AdminCampaignRow) => {
     if (campaign.approval !== "approved") return null;
+    if (campaign.deletionRequested) {
+      return campaign.changeRequestedById === currentUserId
+        ? t("campaigns.approval.deletionWaitingForOthers")
+        : t("campaigns.approval.deletionAskedBy", { name: campaign.changeRequestedByName ?? "?" });
+    }
     if (campaign.proposedChange) {
       return campaign.changeRequestedById === currentUserId
         ? t("campaigns.approval.changeWaitingForOthers")
@@ -57,6 +65,11 @@ export function createCampaignColumns(
     }
     if (campaign.changeReviewNote !== null) {
       const name = campaign.changeReviewedByName ?? "?";
+      if (campaign.changeKind === "delete") {
+        return campaign.changeReviewNote
+          ? t("campaigns.approval.deletionRejectedWhy", { name, reason: campaign.changeReviewNote })
+          : t("campaigns.approval.deletionRejectedBy", { name });
+      }
       return campaign.changeReviewNote
         ? t("campaigns.approval.changeRejectedWhy", { name, reason: campaign.changeReviewNote })
         : t("campaigns.approval.changeRejectedBy", { name });
@@ -208,9 +221,17 @@ export function createCampaignColumns(
         icon: Trash2,
         variant: "destructive",
         // Campaigns with gifts stay, so the gifts keep their campaign.
-        hidden: !abilities.delete || campaign.giftCount > 0,
+        hidden: !abilities.delete || campaign.giftCount > 0 || campaign.deletionRequested,
         disabled: isPending,
         onClick: onDelete,
+      },
+      {
+        label: t("campaigns.keep"),
+        icon: Undo2,
+        // Takes back a waiting request to delete it.
+        hidden: !abilities.delete || !campaign.deletionRequested,
+        disabled: isPending,
+        onClick: onKeep,
       },
     ],
   });

@@ -20,7 +20,7 @@ import {
 import { createCampaignColumns } from "@/config/columns/campaign";
 import { useCatalogAction } from "@/hooks/use-catalog-action";
 import { useColumnTools } from "@/hooks/use-column-tools";
-import { deleteCampaign } from "@/lib/admin/catalog-actions";
+import { deleteCampaign, withdrawCampaignDeletion } from "@/lib/admin/catalog-actions";
 import { CampaignReviewDialog } from "@/components/admin/campaign-review-dialog";
 import type { AdminCampaignRow } from "@/lib/admin/catalog-queries";
 import { campaignName } from "@/lib/admin/catalog-schema";
@@ -72,7 +72,15 @@ export const CampaignsBoard = ({
       setEditing({ campaign });
     },
     onDelete: setDeleting,
+    onKeep: (campaign) =>
+      action.run(
+        String(campaign.id),
+        () => withdrawCampaignDeletion(campaign.id),
+        t("notices.deletionWithdrawn", { name: campaignName(campaign.slug) }),
+      ),
   });
+  // Deleting an approved campaign only asks; someone else approves it.
+  const asksToDelete = deleting?.approval === "approved";
 
   return (
     <div className="flex flex-col gap-5">
@@ -145,7 +153,9 @@ export const CampaignsBoard = ({
             <DialogTitle className="text-xl font-semibold">
               {t("deleteDialog.title", { name: campaignName(deleting?.slug ?? "") })}
             </DialogTitle>
-            <DialogDescription>{t("deleteDialog.body")}</DialogDescription>
+            <DialogDescription>
+              {t(asksToDelete ? "deleteDialog.askBody" : "deleteDialog.body")}
+            </DialogDescription>
           </DialogHeader>
           <DialogFooter className="-mx-5 -mb-5 p-5">
             <DialogClose render={<Button type="button" variant="outline" size="touch" />}>
@@ -162,11 +172,13 @@ export const CampaignsBoard = ({
                 action.run(
                   String(target.id),
                   () => deleteCampaign(target.id),
-                  t("notices.deleted", { name: campaignName(target.slug) }),
+                  t(asksToDelete ? "notices.deletionRequested" : "notices.deleted", {
+                    name: campaignName(target.slug),
+                  }),
                 );
               }}
             >
-              {t("delete")}
+              {t(asksToDelete ? "deleteDialog.ask" : "delete")}
             </Button>
           </DialogFooter>
         </DialogContent>

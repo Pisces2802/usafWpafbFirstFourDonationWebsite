@@ -92,6 +92,7 @@ export const ContactForm = ({ turnstileSiteKey }: ContactFormProps) => {
       <TextareaField
         id={FIELD_IDS.message}
         label={t("message")}
+        hint={t("messageHint")}
         rows={6}
         error={error("message")}
         {...register("message")}

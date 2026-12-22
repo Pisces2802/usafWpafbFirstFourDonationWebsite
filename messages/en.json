@@ -146,7 +146,8 @@
       "failed": "We couldn't open checkout, and nothing was charged. Try again, or contact us if it keeps happening."
     },
     "campaignRaised": "{raised} raised of {goal}",
-    "campaignDonors": "{count, plural, =0 {Be the first to give} one {# donor} other {# donors}}"
+    "campaignDonors": "{count, plural, =0 {Be the first to give} one {# donor} other {# donors}}",
+    "monthlyTerms": "Your card is charged {total} today, then again on this date each month until you cancel. Cancel any time online at <link>Manage your monthly gift</link>. We'll email a receipt for each payment."
   },
   "Checkout": {
     "_reviewed": true,
@@ -452,6 +453,7 @@
       "airmen": "Airman idea or question",
       "giving": "Giving and donations",
       "partnering": "Partnering or sponsorship",
+      "privacy": "Privacy or my data",
       "other": "Something else"
     },
     "status": {
@@ -539,7 +541,8 @@
     },
     "elsewhereHeading": "Looking for something else?",
     "volunteerLink": "Sign up to volunteer",
-    "donateLink": "Make a gift"
+    "donateLink": "Make a gift",
+    "messageHint": "Please leave out medical details, Social Security numbers and bank or card numbers. If we need more, we'll ask privately."
   },
   "Legal": {
     "_reviewed": true,
@@ -569,7 +572,9 @@
     },
     "questionsHeading": "Questions about the money?",
     "questionsBody": "Ask us anything about where gifts go or how they're spent.",
-    "questionsCta": "Ask a question"
+    "questionsCta": "Ask a question",
+    "stateHeading": "State registration notices",
+    "stateLead": "Some states ask charities to share these notices with anyone they ask for gifts."
   },
   "ManageGiving": {
     "_reviewed": true,

@@ -10,6 +10,7 @@ export const PERMISSION_GROUPS = {
   volunteers: ["volunteers:read", "volunteers:export"],
   messages: ["messages:read", "messages:export"],
   subscribers: ["subscribers:read", "subscribers:export"],
+  privacy: ["privacy:requests"],
   campaigns: [
     "campaigns:read",
     "campaigns:create",
@@ -49,14 +50,16 @@ export type AdminPermission = (typeof PERMISSION_GROUPS)[PermissionGroup][number
  * - `export`: downloading whole lists of people or gifts is the quickest way to leak them
  * - `roles`: whoever writes roles decides what every role can do
  * - `takeover`: resetting someone's second step is half of taking over their account
+ * - `privacy`: privacy requests find, download and erase everything held about one person
  */
-export type BuiltInOnlyReason = "platform" | "export" | "roles" | "takeover";
+export type BuiltInOnlyReason = "platform" | "export" | "roles" | "takeover" | "privacy";
 
 export const builtInOnlyReason = (permission: AdminPermission): BuiltInOnlyReason | null => {
   if (permission === "settings:edit") return "platform";
   if (permission.endsWith(":export")) return "export";
   if (permission === "identity:roles") return "roles";
   if (permission === "auth:reset-2fa") return "takeover";
+  if (permission === "privacy:requests") return "privacy";
   return null;
 };
 

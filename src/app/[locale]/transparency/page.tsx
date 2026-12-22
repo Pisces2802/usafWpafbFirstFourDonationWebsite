@@ -2,6 +2,7 @@ import { ArrowRight } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 
 import { PageHeader } from "@/components/layout/page-header";
+import { StateDisclosures } from "@/components/legal/state-disclosures";
 import { buttonVariants } from "@/components/ui/button";
 import { siteConfig } from "@/config/site";
 import { env } from "@/env";
@@ -88,6 +89,7 @@ const TransparencyPage = async () => {
               ? t("taxDeductible", { orgName, ein: env.ORG_EIN ?? "" })
               : t("taxUnconfirmed", { orgName })}
           </p>
+          <StateDisclosures className="mt-4 text-base" />
         </div>
       </section>
 

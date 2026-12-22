@@ -197,7 +197,13 @@ export const CampaignFormDialog = ({
         </DialogHeader>
         {campaign?.approval === "approved" && (
           <p className="bg-muted rounded-lg p-3 text-sm">
-            {t(campaign.proposedChange ? "form.changeWaiting" : "form.changesNeedApproval")}
+            {t(
+              campaign.deletionRequested
+                ? "form.deletionWaiting"
+                : campaign.proposedChange
+                  ? "form.changeWaiting"
+                  : "form.changesNeedApproval",
+            )}
           </p>
         )}
         {open && <CampaignForm key={campaign?.id ?? "new"} campaign={campaign} onSaved={onSaved} />}

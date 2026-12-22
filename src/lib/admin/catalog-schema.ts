@@ -51,10 +51,10 @@ export const endOfDay = (date: string) => (date ? new Date(`${date}T23:59:59.999
 /** A stored timestamp back as a date input value. */
 export const toDateInput = (date: Date | null) => (date ? date.toISOString().slice(0, 10) : "");
 
-/** The full fund order, as the Funds page saves it. Every fund appears exactly once. */
 /** Why a campaign was turned down; optional, shown to whoever asked. */
 export const reviewNoteSchema = z.string().trim().max(300);
 
+/** The full fund order, as the Funds page saves it. Every fund appears exactly once. */
 export const fundOrderSchema = z
   .array(z.enum(FUND_IDS))
   .length(FUND_IDS.length)
