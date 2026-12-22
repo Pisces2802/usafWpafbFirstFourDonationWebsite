@@ -149,6 +149,7 @@ describe("segregation of duties", () => {
     expect(builtInOnlyReason("subscribers:export")).toBe("export");
     expect(builtInOnlyReason("identity:roles")).toBe("roles");
     expect(builtInOnlyReason("auth:reset-2fa")).toBe("takeover");
+    expect(builtInOnlyReason("privacy:requests")).toBe("privacy");
     expect(builtInOnlyReason("auth:lock")).toBeNull();
     expect(builtInOnlyReason("stories:edit")).toBeNull();
   });

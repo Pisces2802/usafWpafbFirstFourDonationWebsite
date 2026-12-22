@@ -146,7 +146,8 @@
       "failed": "No pudimos abrir el pago y no se hizo ningún cargo. Inténtalo de nuevo o escríbenos si el problema continúa."
     },
     "campaignRaised": "{raised} recaudados de {goal}",
-    "campaignDonors": "{count, plural, =0 {Sé la primera persona en donar} one {# donante} other {# donantes}}"
+    "campaignDonors": "{count, plural, =0 {Sé la primera persona en donar} one {# donante} other {# donantes}}",
+    "monthlyTerms": "Hoy se cobrarán {total} a tu tarjeta y luego la misma cantidad en esta fecha cada mes, hasta que canceles. Puedes cancelar en línea cuando quieras en <link>Gestiona tu donación mensual</link>. Te enviaremos un recibo por correo de cada pago."
   },
   "Checkout": {
     "_reviewed": true,
@@ -452,6 +453,7 @@
       "airmen": "Idea o pregunta de un aviador",
       "giving": "Donaciones",
       "partnering": "Alianzas o patrocinio",
+      "privacy": "Privacidad o mis datos",
       "other": "Otro tema"
     },
     "status": {
@@ -539,7 +541,8 @@
     },
     "elsewhereHeading": "¿Buscas otra cosa?",
     "volunteerLink": "Inscríbete como voluntario",
-    "donateLink": "Haz una donación"
+    "donateLink": "Haz una donación",
+    "messageHint": "No incluyas datos médicos, números de Seguro Social ni números de cuenta bancaria o de tarjeta. Si necesitamos más información, te la pediremos en privado."
   },
   "Legal": {
     "_reviewed": true,
@@ -569,7 +572,9 @@
     },
     "questionsHeading": "¿Preguntas sobre el dinero?",
     "questionsBody": "Pregúntanos lo que quieras sobre a dónde van las donaciones o cómo se gastan.",
-    "questionsCta": "Haz una pregunta"
+    "questionsCta": "Haz una pregunta",
+    "stateHeading": "Avisos de registro estatal",
+    "stateLead": "Algunos estados piden a las organizaciones benéficas que compartan estos avisos con quienes reciben una solicitud de donación. Se publican en inglés, tal como los redacta cada estado."
   },
   "ManageGiving": {
     "_reviewed": true,

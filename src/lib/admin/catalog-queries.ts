@@ -43,6 +43,13 @@ const reviewer = alias(adminUsers, "reviewer");
 const changeRequester = alias(adminUsers, "change_requester");
 const changeReviewer = alias(adminUsers, "change_reviewer");
 
+/** Whether deleting the campaign is waiting for approval. */
+const deletionWaiting = and(
+  eq(campaigns.changeKind, "delete"),
+  isNull(campaigns.changeReviewedAt),
+  sql`${campaigns.changeRequestedAt} is not null`,
+);
+
 /** Every campaign with what it has raised and where it is in approval, newest first. */
 export const listCampaigns = (db: Db) =>
   db
@@ -61,6 +68,8 @@ export const listCampaigns = (db: Db) =>
       reviewedByName: reviewer.name,
       reviewNote: campaigns.reviewNote,
       proposedChange: campaigns.proposedChange,
+      changeKind: campaigns.changeKind,
+      deletionRequested: sql<boolean>`coalesce(${deletionWaiting}, false)`,
       changeRequestedById: campaigns.changeRequestedById,
       changeRequestedByName: changeRequester.name,
       changeRequestedAt: campaigns.changeRequestedAt,
@@ -158,7 +167,10 @@ export const updateCampaign = async (
   if (current.approval === "approved") {
     if (sameCampaign(values, current)) {
       if (current.proposedChange) {
-        await db.update(campaigns).set({ proposedChange: null }).where(eq(campaigns.id, id));
+        await db
+          .update(campaigns)
+          .set({ proposedChange: null, changeKind: null })
+          .where(eq(campaigns.id, id));
       }
       return { ok: true, asked: "none" };
     }
@@ -174,6 +186,7 @@ export const updateCampaign = async (
           startsAt: values.startsAt?.toISOString() ?? null,
           endsAt: values.endsAt?.toISOString() ?? null,
         },
+        changeKind: "edit",
         changeRequestedById: editorId,
         changeRequestedAt: new Date(),
         changeReviewedById: null,
@@ -242,6 +255,7 @@ const notBy = (column: AnyPgColumn, reviewerId: number) =>
 /** What a review did, for the audit log. */
 export type CampaignReview =
   | { ok: true; kind: "new" }
+  | { ok: true; kind: "delete"; slug: string }
   | { ok: true; kind: "change"; before: CampaignRecord; after: CampaignRecord }
   | { ok: false; error: CatalogError };
 
@@ -280,6 +294,10 @@ export const reviewCampaign = async (
       .returning({ id: campaigns.id });
     if (reviewed) return { ok: true, kind: "new" };
     return refusal(db, id, reviewerId);
+  }
+
+  if (current.approval === "approved" && isDeletionWaiting(current)) {
+    return reviewDeletion(db, current, { reviewerId, approve, note, seenAt });
   }
 
   const change = current.proposedChange;
@@ -341,7 +359,7 @@ const refusal = async (db: Db, id: number, reviewerId: number): Promise<Campaign
       ? { ok: false, error: "ownCampaign" }
       : { ok: false, error: "reviewOutdated" };
   }
-  if (now.approval === "approved" && now.proposedChange) {
+  if (now.approval === "approved" && (now.proposedChange || isDeletionWaiting(now))) {
     return now.changeRequestedById === reviewerId
       ? { ok: false, error: "ownCampaign" }
       : { ok: false, error: "reviewOutdated" };
@@ -349,11 +367,105 @@ const refusal = async (db: Db, id: number, reviewerId: number): Promise<Campaign
   return { ok: false, error: "notPending" };
 };
 
-/** Deletes a campaign that no gift points at. Ones with gifts stay, so the record stays whole. */
-export const deleteCampaign = async (db: Db, id: number): Promise<CatalogResult> => {
+type CampaignRow = typeof campaigns.$inferSelect;
+
+const isDeletionWaiting = (campaign: CampaignRow) =>
+  campaign.changeKind === "delete" &&
+  campaign.changeReviewedAt === null &&
+  campaign.changeRequestedAt !== null;
+
+/** What deleting did: deleted it, or asked for someone else to approve deleting it. */
+export type CampaignDeletion =
+  { ok: true; asked: "deleted" | "deletion" } | { ok: false; error: CatalogError };
+
+/**
+ * Deletes a campaign that no gift points at. Ones with gifts stay, so the record stays whole.
+ * A campaign that isn't approved yet goes straight away; it was never on the site. Deleting an
+ * approved one waits for someone other than `requestedById` to approve it, replacing any change
+ * that was waiting, and the campaign stays on the site until then.
+ */
+export const deleteCampaign = async (
+  db: Db,
+  id: number,
+  requestedById: number,
+): Promise<CampaignDeletion> => {
+  const current = await findCampaign(db, id);
+  if (!current) return { ok: false, error: "notFound" };
   if (await hasGifts(db, id)) return { ok: false, error: "hasGifts" };
-  const deleted = await db.delete(campaigns).where(eq(campaigns.id, id)).returning();
-  return deleted.length ? { ok: true } : { ok: false, error: "notFound" };
+
+  if (current.approval === "approved") {
+    await db
+      .update(campaigns)
+      .set({
+        proposedChange: null,
+        changeKind: "delete",
+        changeRequestedById: requestedById,
+        changeRequestedAt: new Date(),
+        changeReviewedById: null,
+        changeReviewedAt: null,
+        changeReviewNote: null,
+      })
+      .where(eq(campaigns.id, id));
+    return { ok: true, asked: "deletion" };
+  }
+
+  const deleted = await db
+    .delete(campaigns)
+    .where(and(eq(campaigns.id, id), ne(campaigns.approval, "approved")))
+    .returning({ id: campaigns.id });
+  return deleted.length ? { ok: true, asked: "deleted" } : { ok: false, error: "notFound" };
+};
+
+/** Takes back a waiting request to delete a campaign, which stays as it is. */
+export const withdrawCampaignDeletion = async (db: Db, id: number): Promise<CatalogResult> => {
+  const [withdrawn] = await db
+    .update(campaigns)
+    .set({ changeKind: null })
+    .where(and(eq(campaigns.id, id), deletionWaiting))
+    .returning({ id: campaigns.id });
+  return withdrawn ? { ok: true } : { ok: false, error: "notPending" };
+};
+
+/**
+ * Approves or turns down deleting an approved campaign. Approving records the review and deletes
+ * it in one transaction, so the database's own check sees who approved it.
+ */
+const reviewDeletion = async (
+  db: Db,
+  current: CampaignRow,
+  { reviewerId, approve, note, seenAt }: Review,
+): Promise<CampaignReview> => {
+  if (approve && (await hasGifts(db, current.id))) return { ok: false, error: "hasGifts" };
+  const waiting = and(
+    eq(campaigns.id, current.id),
+    deletionWaiting,
+    ne(campaigns.changeRequestedById, reviewerId),
+    askedAt(campaigns.changeRequestedAt, seenAt),
+  );
+  const decided = { changeReviewedById: reviewerId, changeReviewedAt: new Date() };
+  const done = { ok: true, kind: "delete", slug: current.slug } as const;
+
+  if (!approve) {
+    // An empty note still marks it as turned down, so whoever asked sees it.
+    const [reviewed] = await db
+      .update(campaigns)
+      .set({ changeReviewNote: note ?? "", ...decided })
+      .where(waiting)
+      .returning({ id: campaigns.id });
+    return reviewed ? done : refusal(db, current.id, reviewerId);
+  }
+
+  const deleted = await db.transaction(async (tx) => {
+    const [reviewed] = await tx
+      .update(campaigns)
+      .set({ changeReviewNote: null, ...decided })
+      .where(waiting)
+      .returning({ id: campaigns.id });
+    if (!reviewed) return false;
+    await tx.delete(campaigns).where(eq(campaigns.id, current.id));
+    return true;
+  });
+  return deleted ? done : refusal(db, current.id, reviewerId);
 };
 
 export type AdminFundRow = {

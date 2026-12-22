@@ -10,6 +10,7 @@ import {
   PiggyBank,
   ScrollText,
   Settings,
+  ShieldCheck,
   UserCog,
   Users,
 } from "lucide-react";
@@ -23,6 +24,7 @@ export type AdminNavKey =
   | "volunteers"
   | "messages"
   | "subscribers"
+  | "privacy"
   | "campaigns"
   | "funds"
   | "stories"
@@ -54,6 +56,12 @@ export const adminNav: readonly AdminNavItem[] = [
     href: "/admin/subscribers",
     icon: MailCheck,
     permission: "subscribers:read",
+  },
+  {
+    key: "privacy",
+    href: "/admin/privacy",
+    icon: ShieldCheck,
+    permission: "privacy:requests",
   },
   { key: "campaigns", href: "/admin/campaigns", icon: Flag, permission: "campaigns:read" },
   { key: "funds", href: "/admin/funds", icon: PiggyBank, permission: "funds:read" },

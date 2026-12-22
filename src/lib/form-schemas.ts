@@ -14,7 +14,14 @@ export const VOLUNTEER_INTERESTS = [
 ] as const;
 export type VolunteerInterest = (typeof VOLUNTEER_INTERESTS)[number];
 
-export const CONTACT_TOPICS = ["general", "airmen", "giving", "partnering", "other"] as const;
+export const CONTACT_TOPICS = [
+  "general",
+  "airmen",
+  "giving",
+  "partnering",
+  "privacy",
+  "other",
+] as const;
 export type ContactTopic = (typeof CONTACT_TOPICS)[number];
 
 export const isContactTopic = (value: unknown): value is ContactTopic =>

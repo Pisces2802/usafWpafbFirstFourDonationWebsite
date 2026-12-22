@@ -11,6 +11,7 @@
     "volunteers": "Volunteers",
     "messages": "Messages",
     "subscribers": "Subscribers",
+    "privacy": "Privacy requests",
     "campaigns": "Campaigns",
     "funds": "Funds",
     "stories": "Stories",
@@ -139,9 +140,59 @@
       "unsubscribed": "Unsubscribed"
     }
   },
+  "privacy": {
+    "lead": "When someone asks what we hold about them, for a copy, or to delete it, find their records here by email. The privacy policy promises a reply within 45 days.",
+    "emailLabel": "Email address in the request",
+    "emailHint": "Only answer requests from that address, or check it’s them another way first.",
+    "search": "Find records",
+    "resultsHeading": "What we hold for {email}",
+    "reference": "Reference {reference}",
+    "nothingFound": "Nothing on this site matches that address. Tell them so, and check Stripe and the group’s inbox too.",
+    "sections": {
+      "donor": "Donor and gifts",
+      "volunteers": "Volunteer sign-ups",
+      "messages": "Contact messages",
+      "newsletter": "Newsletter"
+    },
+    "noName": "No name (erased)",
+    "since": "giving since {date}",
+    "giftCount": "{count, plural, =0 {No gifts.} one {# gift on record.} other {# gifts on record.}}",
+    "activeMonthly": "A monthly gift is still active.",
+    "signedUp": "Signed up {date}",
+    "sent": "Sent {date}",
+    "newsletterStatus": {
+      "pending": "Signed up but never confirmed",
+      "subscribed": "Subscribed",
+      "unsubscribed": "Unsubscribed"
+    },
+    "download": "Download a copy (JSON)",
+    "unsubscribe": "Unsubscribe from updates",
+    "erase": "Erase",
+    "stripeNote": "Stripe keeps its own record of each payment. If they ask to be deleted, also delete them as a customer in the Stripe dashboard.",
+    "notices": {
+      "downloaded": "Downloaded. Send the file to them from the group’s inbox.",
+      "unsubscribed": "Unsubscribed. They won’t get any more updates.",
+      "erased": "Erased. Note reference {reference} in your reply; the audit log uses it in place of their address."
+    },
+    "eraseDialog": {
+      "title": "Erase this person’s details?",
+      "body": "Volunteer sign-ups, messages and their newsletter entry are deleted. Gift records stay for the group’s accounts, with their name, email and any honoree names removed. This can’t be undone.",
+      "confirmLabel": "Type {email} to confirm",
+      "cancel": "Cancel",
+      "confirm": "Erase",
+      "close": "Close"
+    },
+    "errors": {
+      "invalid": "Enter an email address like name@example.com.",
+      "noDatabase": "There’s no database connected, so there’s nothing to look up.",
+      "activeMonthly": "They still have an active monthly gift. Cancel it first (they can from Manage giving, or you can in Stripe), then erase.",
+      "confirmMismatch": "The address you typed doesn’t match. Nothing was erased.",
+      "unknown": "Something went wrong. Try again."
+    }
+  },
   "comingSoon": "Coming next",
   "campaigns": {
-    "lead": "Time-limited appeals with a goal, like a giving day. Share a campaign link and every gift made through it counts towards the goal. New campaigns, and changes to approved ones, need someone other than whoever asked to approve them.",
+    "lead": "Time-limited appeals with a goal, like a giving day. Share a campaign link and every gift made through it counts towards the goal. New campaigns, changes to approved ones and deleting approved ones need someone other than whoever asked to approve them.",
     "new": "New campaign",
     "emptyTitle": "No campaigns yet",
     "emptyBody": "Create one with a goal and optional dates, then share its donate link. Gifts made through the link count towards the goal.",
@@ -165,7 +216,9 @@
     "delete": "Delete",
     "deleteDialog": {
       "title": "Delete {name}?",
-      "body": "No gifts have come in through this campaign yet. Its link will stop showing progress, though gifts made through it will still go through."
+      "body": "No gifts have come in through this campaign yet. Its link will stop showing progress, though gifts made through it will still go through.",
+      "ask": "Ask to delete",
+      "askBody": "No gifts have come in through this campaign yet. It’s on the site, so someone else has to approve deleting it; it stays as it is until then. This replaces any change that’s waiting for approval."
     },
     "notices": {
       "created": "Sent {name} for approval. It goes on the site once someone else approves it.",
@@ -177,7 +230,11 @@
       "rejected": "Turned down {name}.",
       "changeRequested": "Sent the changes to {name} for approval. It stays as it is on the site until someone else approves them.",
       "changeApproved": "Approved the changes to {name}. They’re on the site now.",
-      "changeRejected": "Turned down the changes to {name}."
+      "changeRejected": "Turned down the changes to {name}.",
+      "deletionRequested": "Asked to delete {name}. It stays on the site until someone else approves.",
+      "deletionWithdrawn": "Kept {name}. Nobody needs to approve deleting it now.",
+      "deletionApproved": "Deleted {name}.",
+      "deletionRejected": "Turned down deleting {name}. It stays on the site."
     },
     "form": {
       "createTitle": "New campaign",
@@ -203,7 +260,8 @@
         "endsBeforeStart": "The end date can’t be before the start date."
       },
       "changesNeedApproval": "This campaign is approved, so your changes wait for someone else to approve them. Until then it stays as it is on the site.",
-      "changeWaiting": "This shows the change that’s waiting for approval. Saving replaces it; saving it back to how the campaign is now withdraws it."
+      "changeWaiting": "This shows the change that’s waiting for approval. Saving replaces it; saving it back to how the campaign is now withdraws it.",
+      "deletionWaiting": "Deleting this campaign is waiting for approval. Saving a change replaces that request."
     },
     "columns": {
       "campaign": "Campaign",
@@ -222,7 +280,11 @@
       "changeWaitingForOthers": "Your change is waiting for someone else to approve it.",
       "changeAskedBy": "Change waiting for approval, asked by {name}",
       "changeRejectedBy": "Change turned down by {name}.",
-      "changeRejectedWhy": "Change turned down by {name}: {reason}"
+      "changeRejectedWhy": "Change turned down by {name}: {reason}",
+      "deletionWaitingForOthers": "You asked to delete it. Someone else has to approve that.",
+      "deletionAskedBy": "Deletion waiting for approval, asked by {name}",
+      "deletionRejectedBy": "Deleting it was turned down by {name}.",
+      "deletionRejectedWhy": "Deleting it was turned down by {name}: {reason}"
     },
     "reviewDialog": {
       "title": "Review {name}",
@@ -240,8 +302,12 @@
       "field": "Detail",
       "now": "Now",
       "proposed": "Proposed",
-      "unchanged": "No change"
-    }
+      "unchanged": "No change",
+      "deletionTitle": "Review deleting {name}",
+      "deletionBody": "Approving deletes this campaign and takes it off the site. No gifts have come in through it. You can’t review a deletion you asked for.",
+      "approveDeletion": "Delete campaign"
+    },
+    "keep": "Keep campaign"
   },
   "funds": {
     "lead": "The funds donors can choose from, in the order they see them. Changes reach the site straight away.",
@@ -620,7 +686,8 @@
           "platform": "Only SuperAdmin and IdentityManager change site settings.",
           "export": "Downloads of whole lists are only in built-in roles.",
           "roles": "Only built-in roles can change what roles allow.",
-          "takeover": "Only built-in roles can reset someone’s two-step verification."
+          "takeover": "Only built-in roles can reset someone’s two-step verification.",
+          "privacy": "Only SuperAdmin answers privacy requests."
         },
         "conflicts": {
           "accessAndData": "Can’t be in the same role as managing access and seeing people’s details.",
@@ -667,10 +734,11 @@
     "messages:export": "Export messages",
     "subscribers:read": "See newsletter subscribers",
     "subscribers:export": "Export newsletter subscribers",
+    "privacy:requests": "Answer privacy requests: find, download and erase one person’s details",
     "campaigns:read": "See campaigns",
     "campaigns:create": "Create campaigns",
     "campaigns:edit": "Change campaigns",
-    "campaigns:delete": "Delete campaigns",
+    "campaigns:delete": "Delete campaigns with no gifts (approved ones need someone else to approve it)",
     "funds:read": "See funds",
     "funds:edit": "Show, hide and reorder funds",
     "stories:read": "See stories",
@@ -688,7 +756,7 @@
     "auth:lock": "Lock and unlock accounts",
     "auth:reset-2fa": "Reset someone’s two-step verification",
     "auth:sessions": "Sign someone out everywhere",
-    "campaigns:approve": "Approve or turn down new campaigns and changes (not their own)"
+    "campaigns:approve": "Approve or turn down new campaigns, changes and deletions (not their own)"
   },
   "signOut": "Sign out",
   "auth": {
@@ -1046,6 +1114,7 @@
       "team": "Team",
       "role": "Roles",
       "data": "Data",
+      "privacy": "Privacy",
       "platform": "Platform",
       "campaign": "Campaigns",
       "fund": "Funds",
@@ -1127,6 +1196,12 @@
       "data": {
         "exported": "Downloaded a CSV"
       },
+      "privacy": {
+        "looked_up": "Looked up a privacy request",
+        "downloaded": "Downloaded a copy of someone’s details",
+        "unsubscribed": "Unsubscribed someone from updates",
+        "erased": "Erased someone’s details"
+      },
       "platform": {
         "settings_changed": "Changed platform settings"
       },
@@ -1139,7 +1214,11 @@
         "change_requested": "Asked to change a campaign",
         "change_withdrawn": "Withdrew a campaign change",
         "change_approved": "Approved a campaign change",
-        "change_rejected": "Turned down a campaign change"
+        "change_rejected": "Turned down a campaign change",
+        "deletion_requested": "Asked to delete a campaign",
+        "deletion_withdrawn": "Withdrew a request to delete a campaign",
+        "deletion_approved": "Approved deleting a campaign",
+        "deletion_rejected": "Turned down deleting a campaign"
       },
       "fund": {
         "turned_on": "Showed a fund on the site",
@@ -1220,6 +1299,7 @@
     "volunteers": "Volunteers",
     "messages": "Messages",
     "subscribers": "Subscribers",
+    "privacy": "Privacy requests",
     "campaigns": "Campaigns",
     "funds": "Funds",
     "stories": "Stories",

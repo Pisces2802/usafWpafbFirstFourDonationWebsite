@@ -67,6 +67,7 @@ const schema = z
     ),
     ORG_NOTIFY_EMAIL: blankToUndefined(z.email().optional()),
     AUTH_SECRET: blankToUndefined(z.string().min(32, "must be at least 32 characters").optional()),
+    CRON_SECRET: blankToUndefined(z.string().min(32, "must be at least 32 characters").optional()),
     CLOUDINARY_CLOUD_NAME: blankToUndefined(
       z
         .string()
@@ -118,6 +119,7 @@ const parsed = schema.safeParse({
   EMAIL_FROM: process.env.EMAIL_FROM,
   ORG_NOTIFY_EMAIL: process.env.ORG_NOTIFY_EMAIL,
   AUTH_SECRET: process.env.AUTH_SECRET,
+  CRON_SECRET: process.env.CRON_SECRET,
   CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME,
   CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY,
   CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET,

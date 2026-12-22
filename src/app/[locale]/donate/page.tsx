@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { DonateForm } from "@/components/donation/donate-form";
 import { GivingPausedNotice } from "@/components/donation/giving-paused-notice";
+import { StateDisclosures } from "@/components/legal/state-disclosures";
 import { env } from "@/env";
 import { readPlatformSettings } from "@/lib/admin/platform-settings";
 import { getActiveCampaignProgress, getCampaignProgress } from "@/lib/campaign-progress";
@@ -70,6 +71,8 @@ const DonatePage = async ({ searchParams }: DonateProps) => {
           <DonateContent searchParams={searchParams} />
         </Suspense>
       </div>
+
+      <StateDisclosures className="mt-12 max-w-3xl border-t pt-6" />
     </div>
   );
 };

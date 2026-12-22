@@ -33,6 +33,9 @@ export const newsletterStatus = pgEnum("newsletter_status", NEWSLETTER_STATUSES)
 /** Where a new campaign is in its two-person sign-off. Only approved ones reach the public site. */
 export const campaignApproval = pgEnum("campaign_approval", ["pending", "approved", "rejected"]);
 
+/** What the latest request on an approved campaign asks for: new details, or deleting it. */
+export const campaignChangeKind = pgEnum("campaign_change_kind", ["edit", "delete"]);
+
 /** Names and descriptions live in the messages files, keyed by slug. */
 export const funds = pgTable("funds", {
   id: serial().primaryKey(),
@@ -53,8 +56,9 @@ export type CampaignChange = {
  * A new campaign needs two people: whoever creates it (or changes it while it waits) asks, and
  * someone else with `campaigns:approve` approves or turns it down. Until it's approved it isn't
  * on the site and gifts don't count towards it. Changes to an approved campaign wait the same
- * way in `proposedChange` while the live campaign stays as it is. The database refuses an
- * approval by whoever asked, and any change to an approved campaign that skips this.
+ * way in `proposedChange` while the live campaign stays as it is, and so does deleting it
+ * (`changeKind` "delete"). The database refuses an approval by whoever asked, and any change to
+ * or deletion of an approved campaign that skips this.
  */
 export const campaigns = pgTable(
   "campaigns",
@@ -76,6 +80,11 @@ export const campaigns = pgTable(
     reviewNote: text(),
     /** A change to the approved campaign that's waiting for approval, or null. */
     proposedChange: jsonb().$type<CampaignChange>(),
+    /**
+     * What the latest request asked for, kept after it's decided so a turned-down request says
+     * what it was. A deletion waits while this is "delete" and it hasn't been reviewed.
+     */
+    changeKind: campaignChangeKind(),
     changeRequestedById: integer().references((): AnyPgColumn => adminUsers.id),
     changeRequestedAt: timestamp({ withTimezone: true }),
     changeReviewedById: integer().references((): AnyPgColumn => adminUsers.id),
