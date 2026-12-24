@@ -3,8 +3,11 @@ import { z } from "@/lib/zod";
 import { donationConfig, FREQUENCIES, FUND_IDS } from "@/config/donation";
 import { routing } from "@/i18n/routing";
 
+/** The longest address the mail standards allow; also keeps values inside Stripe's metadata limit. */
+const MAX_EMAIL_LENGTH = 254;
+
 const optionalEmail = z
-  .union([z.email(), z.literal("")])
+  .union([z.email().max(MAX_EMAIL_LENGTH), z.literal("")])
   .optional()
   .transform((value) => value || undefined);
 
@@ -41,7 +44,7 @@ export const donationSchema = z.object({
   donor: z.object({
     firstName: personName(60),
     lastName: personName(60),
-    email: z.email(),
+    email: z.email().max(MAX_EMAIL_LENGTH),
   }),
   campaign: campaignSlugSchema.nullable().optional(),
 });

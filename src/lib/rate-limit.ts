@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createHash } from "node:crypto";
+import { isIP } from "node:net";
 
 import { and, eq, lt, sql } from "drizzle-orm";
 
@@ -105,6 +106,22 @@ export const isRateLimited = async (key: string, options: RateLimit) => {
   }
 };
 
-/** Best-effort client IP from proxy headers. */
+/**
+ * A header value as an IP address, or null. Some proxies add a port (`1.2.3.4:5678`,
+ * `[::1]:5678`), which is dropped. Anything else isn't an address and is ignored, so free text
+ * from a header never reaches rate-limit keys, the sessions table or security emails.
+ */
+const toIp = (value: string | null | undefined) => {
+  const text = value?.trim();
+  if (!text || text.length > 64) return null;
+  const withoutPort =
+    /^\[([^\]]+)\](?::\d+)?$/.exec(text)?.[1] ?? /^(\d+(?:\.\d+){3}):\d+$/.exec(text)?.[1] ?? text;
+  return isIP(withoutPort) ? withoutPort.toLowerCase() : null;
+};
+
+/**
+ * Best-effort client IP from proxy headers. Only as trustworthy as the proxy in front of the app:
+ * the host must overwrite `x-forwarded-for` (Vercel does), or a client can pick its own.
+ */
 export const getClientIp = (headers: Headers) =>
-  headers.get("x-forwarded-for")?.split(",")[0]?.trim() || headers.get("x-real-ip") || null;
+  toIp(headers.get("x-forwarded-for")?.split(",")[0]) ?? toIp(headers.get("x-real-ip"));

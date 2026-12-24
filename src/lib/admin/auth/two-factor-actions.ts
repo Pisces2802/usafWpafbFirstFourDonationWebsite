@@ -41,6 +41,7 @@ import {
 } from "@/lib/admin/auth/session";
 import { finishSignIn, recordCompletedSignIn, roleNeedsTwoFactor } from "@/lib/admin/auth/sign-in";
 import { generateTotpSecret, totpUri, verifyTotp } from "@/lib/admin/auth/totp";
+import { countHits, recordHit } from "@/lib/rate-limit";
 
 type Method = "authenticator" | "email";
 
@@ -65,7 +66,32 @@ const verifyingSession = async (method?: Method) => {
 /** A wrong code counts against the session; after five, it ends and they sign in again. */
 type Refused = { ok: false; error: AuthError };
 
+/**
+ * Wrong codes are also counted per account, across sessions. Five per session isn't a limit on
+ * its own: someone who has the password can start a new session for five more guesses.
+ */
+const MAX_WRONG_CODES_PER_ACCOUNT = 10;
+const WRONG_CODE_WINDOW_MS = 15 * 60_000;
+const wrongCodeKey = (userId: number) => `admin-two-factor-fail:${userId}`;
+
+/** Whether this account has had too many wrong codes lately to try another. */
+const tooManyWrongCodes = async ({ db, user }: CurrentSession) => {
+  try {
+    return (
+      (await countHits(db, wrongCodeKey(user.id), WRONG_CODE_WINDOW_MS)) >=
+      MAX_WRONG_CODES_PER_ACCOUNT
+    );
+  } catch (error) {
+    // As with wrong passwords, a count that can't be read must not lock the team out.
+    console.error("Wrong-code count unavailable", error);
+    return false;
+  }
+};
+
 const failSignInCode = async (current: CurrentSession): Promise<Refused> => {
+  await recordHit(current.db, wrongCodeKey(current.user.id), WRONG_CODE_WINDOW_MS).catch((error) =>
+    console.error("Wrong-code count unavailable", error),
+  );
   const attempts = await recordTwoFactorFailure(current.db, current.session.id);
   if (attempts >= MAX_TWO_FACTOR_ATTEMPTS) {
     await recordAudit(current.db, { actor: current.user, action: "auth.two_factor_failed" });
@@ -81,6 +107,7 @@ export const verifyTotpCode = async (input: unknown, next?: unknown): Promise<Au
   if (!parsed.success) return { ok: false, error: "wrongCode" };
   const current = await verifyingSession("authenticator");
   if (!current?.user.totpSecret) return { ok: false, error: "expired" };
+  if (await tooManyWrongCodes(current)) return { ok: false, error: "rateLimited" };
 
   const step = verifyTotp(decryptSecret(current.user.totpSecret), parsed.data.code, {
     lastStep: current.user.totpLastStep,
@@ -97,6 +124,7 @@ export const verifyEmailCode = async (input: unknown, next?: unknown): Promise<A
   if (!parsed.success) return { ok: false, error: "wrongCode" };
   const current = await verifyingSession("email");
   if (!current) return { ok: false, error: "expired" };
+  if (await tooManyWrongCodes(current)) return { ok: false, error: "rateLimited" };
 
   if (!matchesEmailCode(current.session, parsed.data.code)) return failSignInCode(current);
   await clearEmailCode(current.db, current.session.id);
@@ -117,6 +145,7 @@ export const verifyRecoveryCode = async (input: unknown, next?: unknown): Promis
   if (!parsed.success) return { ok: false, error: "wrongCode" };
   const current = await verifyingSession();
   if (!current) return { ok: false, error: "expired" };
+  if (await tooManyWrongCodes(current)) return { ok: false, error: "rateLimited" };
 
   const codeHash = sha256(normalizeRecoveryCode(parsed.data.code));
   if (!(await consumeRecoveryCode(current.db, current.user.id, codeHash))) {
