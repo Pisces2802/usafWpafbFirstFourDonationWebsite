@@ -8,6 +8,7 @@ import { type Locale, routing } from "@/i18n/routing";
 import { isEmailConfigured, sendManageGivingLink } from "@/lib/emails";
 import { processManageGivingRequest, readManageToken } from "@/lib/manage-giving";
 import { getClientIp, isRateLimited } from "@/lib/rate-limit";
+import { readJsonBody } from "@/lib/request-json";
 import { getStripe, STRIPE_LOCALES } from "@/lib/stripe";
 import { verifyTurnstile } from "@/lib/turnstile";
 
@@ -18,19 +19,16 @@ const pageUrl = (locale: Locale, href: "/" | "/manage-giving") =>
 export const POST = async (request: Request) => {
   const ip = getClientIp(request.headers);
 
-  const { status, body } = await processManageGivingRequest(
-    await request.json().catch(() => null),
-    {
-      db: getDb(),
-      secret: env.AUTH_SECRET,
-      canSend: isEmailConfigured() && getStripe() !== null,
-      siteUrl: env.NEXT_PUBLIC_SITE_URL,
-      isRateLimited: () =>
-        isRateLimited(`manage-giving:${ip ?? "unknown"}`, { limit: 5, windowMs: 10 * 60_000 }),
-      verify: (token) => verifyTurnstile(token, ip),
-      sendLink: sendManageGivingLink,
-    },
-  );
+  const { status, body } = await processManageGivingRequest(await readJsonBody(request), {
+    db: getDb(),
+    secret: env.AUTH_SECRET,
+    canSend: isEmailConfigured() && getStripe() !== null,
+    siteUrl: env.NEXT_PUBLIC_SITE_URL,
+    isRateLimited: () =>
+      isRateLimited(`manage-giving:${ip ?? "unknown"}`, { limit: 5, windowMs: 10 * 60_000 }),
+    verify: (token) => verifyTurnstile(token, ip),
+    sendLink: sendManageGivingLink,
+  });
 
   return Response.json(body, { status });
 };

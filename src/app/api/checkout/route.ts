@@ -5,6 +5,7 @@ import { type CheckoutError, checkoutRequestSchema } from "@/lib/donation-schema
 import { readPlatformSettings } from "@/lib/admin/platform-settings";
 import { getActiveFunds } from "@/lib/fund-settings";
 import { getClientIp, isRateLimited } from "@/lib/rate-limit";
+import { readJsonBody } from "@/lib/request-json";
 import { verifyTurnstile } from "@/lib/turnstile";
 import { getPathname } from "@/i18n/navigation";
 import { siteConfig } from "@/config/site";
@@ -24,7 +25,7 @@ export const POST = async (request: Request) => {
     return fail("rate_limited", 429);
   }
 
-  const parsed = checkoutRequestSchema.safeParse(await request.json().catch(() => null));
+  const parsed = checkoutRequestSchema.safeParse(await readJsonBody(request));
   if (!parsed.success) return fail("invalid", 400);
 
   const stripe = getStripe();

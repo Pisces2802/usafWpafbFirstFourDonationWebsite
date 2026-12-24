@@ -26,6 +26,11 @@ describe("buildContentSecurityPolicy", () => {
     expect(directive(production, "connect-src")).toContain("https://api.stripe.com");
   });
 
+  it("lets the story editor upload photos to Cloudinary", () => {
+    expect(directive(production, "connect-src")).toContain("https://api.cloudinary.com");
+    expect(directive(production, "script-src")).not.toContain("https://api.cloudinary.com");
+  });
+
   it("locks down framing, plugins and form targets", () => {
     expect(directive(production, "frame-ancestors")).toEqual(["'none'"]);
     expect(directive(production, "object-src")).toEqual(["'none'"]);

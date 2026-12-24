@@ -4,13 +4,14 @@ import { getDb } from "@/db";
 import { isEmailConfigured, sendNewsletterConfirmation } from "@/lib/emails";
 import { processNewsletterSignup } from "@/lib/newsletter";
 import { getClientIp, isRateLimited } from "@/lib/rate-limit";
+import { readJsonBody } from "@/lib/request-json";
 import { verifyTurnstile } from "@/lib/turnstile";
 
 /** Footer and /newsletter sign-ups. Emails a confirmation link; always answers the same. */
 export const POST = async (request: Request) => {
   const ip = getClientIp(request.headers);
 
-  const { status, body } = await processNewsletterSignup(await request.json().catch(() => null), {
+  const { status, body } = await processNewsletterSignup(await readJsonBody(request), {
     db: getDb(),
     secret: env.AUTH_SECRET,
     canSend: isEmailConfigured(),

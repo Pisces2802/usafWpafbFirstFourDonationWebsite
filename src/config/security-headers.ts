@@ -8,6 +8,8 @@ const STRIPE_SCRIPTS = ["https://js.stripe.com", "https://*.js.stripe.com"];
 const TURNSTILE = "https://challenges.cloudflare.com";
 /** Story photos uploaded from the back office. */
 const CLOUDINARY_IMAGES = "https://res.cloudinary.com";
+/** Where the story editor sends a photo, with a signature from `/api/admin/story-images`. */
+const CLOUDINARY_UPLOADS = "https://api.cloudinary.com";
 
 const originOf = (url: string | undefined) => {
   if (!url || url.startsWith("/")) return null;
@@ -53,6 +55,7 @@ export const buildContentSecurityPolicy = ({ isDev, heroVideoBaseUrl }: Security
       "https://api.stripe.com",
       "https://checkout.stripe.com",
       TURNSTILE,
+      CLOUDINARY_UPLOADS,
       // Hot reloading talks to the dev server over a websocket.
       ...optional(isDev && "ws:"),
     ],

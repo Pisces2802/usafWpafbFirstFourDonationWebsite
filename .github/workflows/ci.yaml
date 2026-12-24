@@ -31,6 +31,10 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
 
+      # Before anything from the repository is installed or run.
+      - name: Check repository integrity
+        run: node scripts/check-integrity.mjs
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
